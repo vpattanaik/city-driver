@@ -1,11 +1,12 @@
 cff-version: 1.2.0
+title: "City Driver: A Browser-Based Research Instrument for Studying Fare Framing Effects on Gig-Driver Trip Choices"
 message: "If you use this software in research, please cite it as below."
 type: software
-title: "City Driver: A Browser-Based Research Instrument for Studying Fare Framing Effects on Gig-Driver Trip Choices"
 authors:
   - family-names: "Pattanaik"
     given-names: "Vishwajeet"
     affiliation: "Indian Institute of Science (IISc)"
+    orcid: "https://orcid.org/0000-0002-7389-5955"
 url: "https://github.com/vpattanaik/city-driver"
 repository-code: "https://github.com/vpattanaik/city-driver"
 license: MIT
