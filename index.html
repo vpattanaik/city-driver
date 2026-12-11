@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>City Driver</title>
+<meta name="description" content="A trip-choice game that studies how fare framing affects gig-driver decisions. Pick a city, drive a shift, earn as much as you can.">
+<meta name="theme-color" content="#1a73e8">
+<meta property="og:title" content="City Driver">
+<meta property="og:description" content="A trip-choice game that studies how fare framing affects gig-driver decisions. Pick a city, drive a shift, earn as much as you can.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vpattanaik.github.io/city-driver/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="City Driver">
+<meta name="twitter:description" content="A trip-choice game that studies how fare framing affects gig-driver decisions.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚕</text></svg>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#f5f5f5;color:#202124;
+font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+
+/* Map */
+#map{width:100%;height:100%;position:absolute;top:0;left:0;z-index:1;background:#e8e8e8}
+.leaflet-control-zoom a{width:32px!important;height:32px!important;line-height:32px!important;font-size:16px!important;border-radius:8px!important}
+.leaflet-control-attribution{font-size:9px!important;opacity:.4}
+
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;z-index:20;padding:8px 10px;pointer-events:none;display:none}
+#hud-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hbar{background:#fff;border-radius:12px;padding:7px 14px;box-shadow:0 1px 4px rgba(0,0,0,.15);
+display:flex;align-items:baseline;gap:6px;font-size:clamp(15px,4vw,17px);font-weight:600}
+.hbar .ico{align-self:center}
+.hbar .pv{color:#1a73e8}.hbar.warn .pv{color:#c5221f}.hbar .pe{color:#188038}
+.hbar .psub{font-size:clamp(12px,3.2vw,14px);color:#70757a;font-weight:500}
+
+/* Offer card */
+#offer{position:absolute;bottom:0;left:0;right:0;z-index:20;display:none;padding:0 8px 10px}
+#ocard{background:#fff;border-radius:16px 16px 12px 12px;padding:14px 16px;
+max-width:440px;margin:0 auto;box-shadow:0 -2px 10px rgba(0,0,0,.1)}
+#oroute{display:flex;gap:10px;margin-bottom:6px;font-size:14px;color:#5f6368}
+.dots{display:flex;flex-direction:column;align-items:center;padding-top:2px}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dot.g{background:#188038}.dot.r{background:#c5221f}
+.vl{width:2px;height:14px;background:#dadce0}
+.rl{font-size:14px;color:#3c4043;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl.dr{color:#c5221f;margin-top:3px}
+#fare{font-size:clamp(32px,8vw,38px);font-weight:700;color:#202124;text-align:center;margin:4px 0 2px}
+.ttag{display:inline-block;background:#e6f4ea;color:#137333;font-size:clamp(15px,4vw,18px);font-weight:600;
+border-radius:6px;padding:2px 8px;margin-left:4px;vertical-align:middle}
+#ref-fare{font-size:clamp(14px,3.5vw,16px);color:#70757a;text-align:center;margin-bottom:2px;display:none}
+#ref-fare s{text-decoration:line-through}
+#meta{display:flex;justify-content:center;gap:16px;font-size:clamp(16px,4.5vw,20px);color:#3c4043;font-weight:600;margin-bottom:8px}
+
+/* Slider */
+#slw{position:relative;height:52px;background:#e8f0fe;border-radius:26px;overflow:hidden;touch-action:none;cursor:pointer}
+#slt{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,rgba(24,128,56,.08),rgba(24,128,56,.2));border-radius:26px;width:0%}
+#slb{position:absolute;top:4px;left:4px;width:44px;height:44px;background:#188038;border-radius:50%;
+display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 2px 6px rgba(24,128,56,.35);z-index:2}
+#slx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+font-size:14px;font-weight:500;color:rgba(26,115,232,.45);letter-spacing:1px;pointer-events:none;z-index:1}
+#tbar{width:100%;height:3px;background:#f1f3f4;border-radius:2px;overflow:hidden;margin-top:6px}
+#tfill{height:100%;background:#1a73e8;width:100%;transition:width .15s linear}
+#tlbl{text-align:center;font-size:14px;color:#5f6368;margin-top:2px;font-weight:500}
+
+/* Toast messages */
+#wmsg{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:20;display:none;
+font-size:14px;font-weight:500;color:#5f6368;background:#fff;padding:8px 20px;
+border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.15);white-space:nowrap}
+#flash{position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);z-index:25;
+pointer-events:none;font-size:clamp(16px,4.5vw,22px);font-weight:700;opacity:0;transition:opacity .2s,transform .4s;
+background:#fff;padding:10px 24px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.12);white-space:nowrap}
+#flash.on{opacity:1;transform:translate(-50%,-50%) translateY(-10px)}
+
+/* Screens */
+.scr{position:absolute;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;
+align-items:center;justify-content:center;padding:24px;text-align:center;overflow-y:auto}
+#start{background:linear-gradient(160deg,#e8f5e9 0%,#e3f2fd 40%,#fff 100%)}
+#start h1{font-size:clamp(34px,9vw,52px);color:#202124;line-height:1.1;margin-bottom:8px;font-weight:900}
+#start h1 span{color:#188038}
+.sub{font-size:clamp(13px,3vw,16px);color:#5f6368;margin-bottom:6px}
+.tag{font-size:clamp(14px,3.5vw,17px);color:#3c4043;margin-bottom:12px;line-height:1.5}
+.btn{border:none;border-radius:24px;padding:14px 32px;font-family:inherit;font-size:16px;
+font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.bg{background:#188038;color:#fff}.bg:hover{background:#146e2e}
+.bo{background:#fff;color:#1a73e8;border:2px solid #dadce0}.bo:hover{background:#f8f9fa}
+
+/* City dropdown */
+#cwrap{margin-bottom:10px}
+#cwrap label{font-size:13px;color:#5f6368;display:block;margin-bottom:4px}
+#csel{border:2px solid #dadce0;border-radius:8px;padding:10px 14px;font-size:16px;
+font-family:inherit;width:220px;text-align:center;outline:none;color:#202124;background:#fff;
+cursor:pointer;-webkit-appearance:none;appearance:none;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235f6368' fill='none' stroke-width='2'/%3E%3C/svg%3E");
+background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+#csel:focus{border-color:#1a73e8}
+
+/* Mode toggle */
+#toggle-wrap{margin-bottom:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#toggle-track{display:flex;align-items:center;gap:0;background:#e8eaed;border:1px solid #dadce0;border-radius:22px;padding:3px;width:250px;position:relative}
+.topt{flex:1;text-align:center;padding:10px 4px;font-size:12px;font-weight:500;color:#5f6368;
+border-radius:19px;cursor:pointer;transition:all .2s;z-index:1;position:relative;white-space:nowrap}
+.topt:hover{color:#3c4043}
+.topt.active{color:#202124;font-weight:600}
+#toggle-pill{position:absolute;height:calc(100% - 6px);width:calc(33.33% - 2px);background:#fff;
+border-radius:19px;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:left .25s ease;top:3px;left:33.83%}
+#toggle-desc{font-size:12px;color:#5f6368;height:16px;transition:opacity .2s}
+
+/* Tutorial */
+.tc{background:#f8f9fa;border:1px solid #e8eaed;border-radius:12px;padding:12px 16px;
+margin:5px 0;text-align:left;max-width:380px;width:100%}
+.tc h4{font-size:13px;font-weight:600;color:#1a73e8;margin-bottom:3px}
+.tc p{font-size:13px;color:#3c4043;line-height:1.5;margin:0}
+
+/* Results */
+#results{overflow-y:auto}
+.rb{border:2px solid #e8eaed;border-radius:16px;padding:20px;max-width:420px;width:100%}
+.sr{display:flex;gap:8px;margin-bottom:8px}
+.sb{flex:1;background:#f8f9fa;border-radius:10px;padding:10px;text-align:center}
+.sb .l{font-size:11px;color:#5f6368;text-transform:uppercase;letter-spacing:.5px}
+.sb .v{font-size:22px;font-weight:700;color:#202124;margin-top:2px}
+.sb .sl{font-size:11px;color:#5f6368;margin-top:1px}
+.v.g{color:#188038}.v.b{color:#1a73e8}
+.att{margin-top:16px;font-size:11px;color:#70757a}.att a{color:#1a73e8;text-decoration:none}
+#shareBtn{width:100%;margin-top:6px;background:#1a73e8;color:#fff;display:none}
+#shareBtn:hover{background:#1557b0}
+#share-head,#share-foot{display:none;text-align:center}
+#share-head h3{font-size:28px;font-weight:900;color:#202124;margin-bottom:2px}
+#share-head .sub{font-size:11px;color:#5f6368;margin:0}
+#share-foot .cta{font-size:14px;color:#3c4043;margin-bottom:4px}
+#share-foot .url{font-size:11px;color:#1a73e8}
+#sound-toggle{background:none;border:none;font-size:16px;cursor:pointer;padding:0 0 0 6px;opacity:0.6;
+pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#sound-toggle:hover{opacity:1}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- HUD -->
+<div id="hud"><div id="hud-row">
+<div class="hbar" id="hbar-time"><span class="ico">⏱</span><span class="pv" id="ht">5:00</span> <span class="psub" id="htsim">(10h 00m) left</span></div>
+<div class="hbar"><span class="ico">🚕</span><span class="pv" id="htr">0</span> <span class="pe" id="he">₹0</span><button id="sound-toggle" onclick="window._sfxToggle()">🔊</button></div>
+</div></div>
+
+<!-- Offer card -->
+<div id="offer"><div id="ocard">
+<div id="oroute">
+<div class="dots"><div class="dot g"></div><div class="vl"></div><div class="dot r"></div></div>
+<div style="flex:1;min-width:0">
+<div class="rl" id="lp">Pickup · 3 min</div>
+<div class="rl dr" id="ld">Drop-off · Busy area</div>
+</div></div>
+<div id="ref-fare"></div>
+<div id="fare">₹266</div>
+<div id="meta"><span>📏 <span id="mkm">10 km</span></span><span>⏱ <span id="msc">~22s</span></span></div>
+<div id="slw"><div id="slt"></div><div id="slb">→</div><div id="slx">Slide to accept</div></div>
+<div id="tbar"><div id="tfill"></div></div>
+<div id="tlbl">15s</div>
+</div></div>
+
+<div id="wmsg">Next offer in <span id="wn">5</span>s</div>
+<div id="flash"></div>
+
+<!-- Start screen -->
+<div id="start" class="scr">
+<h1>City <span>Driver</span></h1>
+<div class="sub">A trip-choice game</div>
+<div class="tag">You're a cab driver starting your shift.<br>Trip offers come in every few seconds.<br>Each trip earns money but costs time.<br><b>5-minute shift. Earn as much as you can.</b></div>
+<div id="cwrap"><label for="csel">Pick a city</label>
+<select id="csel">
+<option value="bengaluru" selected>Bengaluru</option><option value="mumbai">Mumbai</option>
+<option value="delhi">Delhi</option><option value="chennai">Chennai</option>
+<option value="hyderabad">Hyderabad</option><option value="pune">Pune</option>
+<option value="kolkata">Kolkata</option><option value="jaipur">Jaipur</option>
+<option value="ahmedabad">Ahmedabad</option><option value="kochi">Kochi</option>
+<option value="lucknow">Lucknow</option><option value="chandigarh">Chandigarh</option>
+<option value="goa">Goa</option><option value="indore">Indore</option>
+<option value="nagpur">Nagpur</option>
+</select></div>
+<div id="toggle-wrap">
+<div id="toggle-track">
+<div id="toggle-pill"></div>
+<div class="topt" data-mode="negotiated">Negotiated</div>
+<div class="topt active" data-mode="flat">Flat Fare</div>
+<div class="topt" data-mode="tip">Fare + Tip</div>
+</div>
+<div id="toggle-desc">Standard fare offers</div>
+</div>
+<button class="btn bg" id="bstart">Start shift</button>
+<div class="att">Developed by <a href="https://vpattanaik.github.io/" target="_blank" rel="noopener">Vishwajeet Pattanaik</a> · <a href="https://cistup.iisc.ac.in/" target="_blank" rel="noopener">CiSTUP, IISc</a></div>
+</div>
+
+<!-- Tutorial -->
+<div id="tutorial" class="scr" style="display:none">
+<h2 style="margin-bottom:10px">How to play</h2>
+<div style="max-width:360px;width:100%">
+<div class="tc"><h4>🗺️ The map</h4><p>Coloured hexagons show rider demand.<br><span style="color:#c5221f">●</span> Red = busy &nbsp;<span style="color:#f9ab00">●</span> Yellow = moderate &nbsp;<span style="color:#bdc1c6">●</span> Grey = quiet</p></div>
+<div class="tc"><h4>📍 Trip offers</h4><p>Every few seconds a trip appears on the map.<br><b style="color:#4285f4">● You</b> → <b style="color:#188038">📍 Pickup</b> → <b style="color:#c5221f">📍 Drop-off</b><br>Routes follow real roads.<br>Slide the green slider right to accept.<br>Wait 15 seconds to skip.</p></div>
+<div class="tc"><h4 style="color:#e37400">⏱ The tradeoff</h4><p>Accepting earns money but <b>costs shift time</b> — longer trips cost more.<br>When your timer hits zero, the shift ends.<br><b style="color:#188038">Goal: maximise total earnings.</b></p></div>
+<div class="tc" id="tut-mode" style="display:none"></div>
+</div>
+<button class="btn bg" id="bgo" style="margin-top:14px;min-width:200px">Start driving</button>
+</div>
+
+<!-- Results -->
+<div id="results" class="scr" style="display:none">
+<div class="rb">
+<div id="share-head"><h3>City <span style="color:#188038">Driver</span></h3><p class="sub">A trip-choice game</p></div>
+<h2 style="color:#202124;margin-bottom:2px">Shift Complete</h2>
+<div id="rlbl" style="font-size:13px;color:#5f6368;margin-bottom:14px"></div>
+<div class="sr"><div class="sb"><div class="l">Total earned</div><div class="v g" id="re">₹0</div></div>
+<div class="sb"><div class="l">Trips</div><div class="v" id="rt">0</div></div></div>
+<div class="sr"><div class="sb"><div class="l">Offers seen</div><div class="v" id="rs">0</div></div>
+<div class="sb"><div class="l">Accepted</div><div class="v b" id="rr">0%</div></div></div>
+<div class="sr"><div class="sb"><div class="l">Shift time</div><div class="v" id="rsim">—</div><div class="sl" id="rreal"></div></div>
+<div class="sb"><div class="l">₹/hour</div><div class="v" id="rrph">₹0</div><div class="sl" id="rrpm2"></div></div></div>
+<div class="sr"><div class="sb"><div class="l">Total distance</div><div class="v" id="rtd">—</div></div>
+<div class="sb"><div class="l">Avg fare</div><div class="v" id="raf">—</div></div></div>
+<button class="btn bg" id="bnxt" style="width:100%;margin-top:12px;display:none">Next round →</button>
+<button class="btn bo" id="bagn" style="width:100%;margin-top:6px">Play again</button>
+<button class="btn bo" id="shareBtn">Share your shift</button>
+<div id="share-foot"><div class="cta">Can you earn more?</div><div class="url" id="share-url"></div></div>
+<div class="att">Developed by <a href="https://vpattanaik.github.io/" target="_blank" rel="noopener">Vishwajeet Pattanaik</a> · <a href="https://cistup.iisc.ac.in/" target="_blank" rel="noopener">CiSTUP, IISc</a></div>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ─── CONFIG ─── */
+var C={
+  shift:300, simHours:10, simStartRange:[6,22],
+  offerExpiry:15,
+  gapByDemand:{hot:3,warm:5,cold:8},
+  fmin:110,
+  fare:{b:110,bk:4,p:26},  // single tier: ₹110 base (4 km), ₹26/km after
+  dists:[[2,6],[6,15],[15,26]], picks:[[1,2],[1,3],[2,5]],
+  speeds:[{d:8,s:20},{d:18,s:24},{d:999,s:28}],  // km/h by total road km
+  congestion:[
+    {h:0,m:0.7},{h:6,m:0.8},{h:7.5,m:1.3},{h:10,m:1.0},
+    {h:16,m:1.1},{h:17,m:1.5},{h:20,m:0.9},{h:22,m:0.7}
+  ],
+  tipRange:[0.15,0.45],
+  neg:{
+    discounts:[0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45],
+    weights:[1,1,1,1,1,1,1,1,1],
+    framingRatio:0.7,
+    refLabel:"App fare"
+  },
+  hSize:0.007, hRings:7, zoom:13,
+  cities:{bengaluru:[12.9716,77.5946],mumbai:[19.076,72.8777],delhi:[28.6139,77.209],
+    chennai:[13.0827,80.2707],hyderabad:[17.385,78.4867],pune:[18.5204,73.8567],
+    kolkata:[22.5726,88.3639],jaipur:[26.9124,75.7873],ahmedabad:[23.0225,72.5714],
+    kochi:[9.9312,76.2673],lucknow:[26.8467,80.9462],chandigarh:[30.7333,76.7794],
+    goa:[15.4909,73.8278],indore:[22.7196,75.8577],nagpur:[21.1458,79.0882]}
+};
+
+/* ─── SOUND & HAPTICS ─── */
+var SFX={ctx:null,on:true,
+  init:function(){if(this.ctx)return;try{this.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}},
+  tone:function(freq,dur,vol,type){
+    if(!this.on||!this.ctx)return;var c=this.ctx,t=c.currentTime;
+    var o=c.createOscillator(),g=c.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    o.connect(g);g.connect(c.destination);
+    g.gain.setValueAtTime(vol||0.12,t);
+    g.gain.exponentialRampToValueAtTime(0.01,t+(dur||0.15));
+    o.start(t);o.stop(t+(dur||0.15));
+  },
+  offer:function(){
+    // Two-tone ping (like ride-hail notification)
+    this.tone(880,0.08,0.1);
+    var self=this;setTimeout(function(){self.tone(1100,0.1,0.1)},90);
+    // Haptic buzz
+    try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+  },
+  accept:function(){
+    // Ka-ching: ascending two-note
+    this.tone(523,0.08,0.1);
+    var self=this;setTimeout(function(){self.tone(784,0.12,0.1)},100);
+  },
+  skip:function(){
+    // Soft descending tone
+    this.tone(400,0.1,0.06);
+    var self=this;setTimeout(function(){self.tone(300,0.12,0.06)},80);
+  },
+  toggle:function(){this.on=!this.on;document.getElementById('sound-toggle').textContent=this.on?'🔊':'🔇'}
+};
+window._sfxToggle=function(){SFX.toggle()};
+
+/* ─── URL PARAMS ─── */
+var params=new URLSearchParams(location.search);
+var forceModes=params.get('modes'); // "all" = play all 3 randomised
+
+/* ─── STATE ─── */
+var G={
+  ph:'start', mode:'flat', ord:[], gi:0,
+  tl:0, earn:0, trips:0, seen:0, td:0,
+  rs:0, re:0, pos:null, ofr:null, ot:0, wt:0,
+  dr:false, sp:0, _x:0, _p:0,
+  log:[], all:[], city:'',
+  simTime:0, simStart:0,
+  sid:'cd_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,5)
+};
+
+/* ─── MAP ─── */
+var map,hxL,rtL,mkL,mapReady=false;
+try{
+  map=L.map('map',{center:C.cities.bengaluru,zoom:C.zoom,zoomControl:false,
+    dragging:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,keyboard:false});
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=__CARTO_KEY__',{
+    maxZoom:19,subdomains:'abcd',
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>'
+  }).addTo(map);
+  hxL=L.layerGroup().addTo(map);rtL=L.layerGroup().addTo(map);mkL=L.layerGroup().addTo(map);
+  mapReady=true;
+}catch(e){
+  console.warn('Map init failed:',e.message);
+  document.getElementById('map').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#5f6368;font-size:14px">Map unavailable — check your connection</div>';
+}
+
+/* Icons */
+function ic(h,w,ht,ax,ay){return L.divIcon({className:'',html:h,iconSize:[w,ht],iconAnchor:[ax,ay]})}
+var iD=ic('<div style="width:16px;height:16px;background:#4285f4;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.3)"></div>',22,22,11,11);
+var iP=ic('<svg width="24" height="34" viewBox="0 0 24 34"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 22 12 22s12-13 12-22C24 5.4 18.6 0 12 0z" fill="#188038"/><circle cx="12" cy="12" r="5" fill="#fff"/></svg>',24,34,12,34);
+var iX=ic('<svg width="24" height="34" viewBox="0 0 24 34"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 22 12 22s12-13 12-22C24 5.4 18.6 0 12 0z" fill="#c5221f"/><circle cx="12" cy="12" r="5" fill="#fff"/></svg>',24,34,12,34);
+var mD=null,mP=null,mX=null;
+
+/* ─── HEX GRID ─── */
+var hxs=[];
+// City seed: makes each city's demand pattern unique
+function citySeed(ctr){return(Math.abs(Math.sin(ctr[0]*127.1+ctr[1]*311.7))*43758.5453)%1*10}
+
+function bHex(ctr){
+  if(!mapReady)return;
+  hxL.clearLayers();hxs=[];
+  var s=C.hSize,cy=ctr[0],cx=ctr[1],sq=Math.sqrt(3),lc=Math.cos(cy*Math.PI/180);
+  var cs=citySeed(ctr); // unique offset per city
+  for(var q=-C.hRings;q<=C.hRings;q++){
+    for(var r=-C.hRings;r<=C.hRings;r++){
+      if(Math.abs(-q-r)>C.hRings)continue;
+      var lng=cx+s*sq*(q+r/2)/lc,lat=cy+s*1.5*r;
+      var d=Math.max(Math.abs(q),Math.abs(r),Math.abs(-q-r));
+      var n=Math.abs(Math.sin(q*5.7+r*8.3+cs))*2,a=d+n-.8;
+      // Shift demand by simulated time
+      var tShift=Math.sin((G.simTime||8)/24*Math.PI*2+q*0.3+cs*0.1)*1.5;
+      a+=tShift;
+      var dm,fc,fo;
+      if(a<=2.5){dm='hot';fc='#c5221f';fo=.16}
+      else if(a<=5){dm='warm';fc='#f9ab00';fo=.14}
+      else{dm='cold';fc='#bdc1c6';fo=.10}
+      var vs=[];
+      for(var i=0;i<6;i++){var ag=Math.PI/3*i+Math.PI/6;
+        vs.push([lat+s*Math.sin(ag),lng+s*Math.cos(ag)/lc])}
+      hxL.addLayer(L.polygon(vs,{color:fc,weight:0.5,opacity:.1,fillColor:fc,fillOpacity:fo}));
+      hxs.push({q:q,r:r,lat:lat,lng:lng,dm:dm,d:d});
+    }
+  }
+}
+
+function hAt(la,ln){var b=null,bd=1e9;for(var i=0;i<hxs.length;i++){
+  var dx=hxs[i].lat-la,dy=hxs[i].lng-ln,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;b=hxs[i]}}return b}
+
+function hNear(la,ln,mn,mx){
+  var md=mn/111,xd=mx/111;
+  var p=hxs.filter(function(h){var d=Math.sqrt((h.lat-la)*(h.lat-la)+(h.lng-ln)*(h.lng-ln));return d>=md&&d<=xd});
+  if(!p.length)p=hxs.filter(function(h){var d=Math.sqrt((h.lat-la)*(h.lat-la)+(h.lng-ln)*(h.lng-ln));return d<=xd*2});
+  if(!p.length)p=hxs;
+  return p[Math.floor(Math.random()*p.length)];
+}
+
+/* ─── CONGESTION ─── */
+function getCongestion(simH){
+  var pts=C.congestion,len=pts.length;
+  for(var i=len-1;i>=0;i--){if(simH>=pts[i].h)return pts[i].m}
+  return pts[len-1].m;
+}
+
+/* ─── HAVERSINE ─── */
+function hav(a,b,c,d){var R=6371,dL=(c-a)*Math.PI/180,dN=(d-b)*Math.PI/180;
+  var x=Math.sin(dL/2)*Math.sin(dL/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dN/2)*Math.sin(dN/2);
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+
+/* ─── OSRM ROUTING ─── */
+function osrm(la1,ln1,la2,ln2,cb){
+  fetch('https://router.project-osrm.org/route/v1/driving/'+ln1+','+la1+';'+ln2+','+la2+'?overview=full&geometries=geojson')
+    .then(function(r){return r.json()})
+    .then(function(j){
+      if(j.routes&&j.routes.length)cb(j.routes[0].geometry.coordinates.map(function(c){return[c[1],c[0]]}));
+      else cb(null);
+    }).catch(function(){cb(null)});
+}
+
+/* ─── FARE GENERATION ─── */
+function mkFare(km){
+  var t=C.fare;
+  var f=km<=t.bk?t.b:t.b+(km-t.bk)*t.p;
+  return{f:Math.max(C.fmin,Math.round(f)),t:'std'};
+}
+
+function getSpeed(totalKm){
+  for(var i=0;i<C.speeds.length;i++){if(totalKm<=C.speeds[i].d)return C.speeds[i].s}
+  return C.speeds[C.speeds.length-1].s;
+}
+
+function pickDiscount(){
+  var d=C.neg.discounts,w=C.neg.weights,total=0;
+  for(var i=0;i<w.length;i++)total+=w[i];
+  var r=Math.random()*total,cum=0;
+  for(var i=0;i<d.length;i++){cum+=w[i];if(r<=cum)return d[i]}
+  return d[d.length-1];
+}
+
+function mkOffer(){
+  if(!G.pos)return null;
+  var di=Math.floor(Math.random()*3);
+  var dr=C.dists[di],tgt=dr[0]+Math.random()*(dr[1]-dr[0]);
+  var pr=C.picks[di],pkKm=(pr[0]+Math.random()*(pr[1]-pr[0]))*.3;
+  var pH=hNear(G.pos[0],G.pos[1],Math.max(.3,pkKm*.5),pkKm*1.5);
+  var dH=hNear(pH.lat,pH.lng,tgt*.6,tgt*1.4);
+  var km=Math.max(2,Math.round(hav(pH.lat,pH.lng,dH.lat,dH.lng)*10)/10);
+  var pk=Math.round(hav(G.pos[0],G.pos[1],pH.lat,pH.lng)*10)/10;
+  var pm=Math.max(1,Math.round(pk/.3));
+  var fr=mkFare(km);
+  var cong=getCongestion(G.simTime);
+  var totalKm=km+pk;
+  var spd=getSpeed(totalKm);
+  var simMin=Math.round(totalKm/spd*60*cong);
+  var tc=Math.max(2,Math.round(simMin/2));  // 1 game-sec = 2 sim-min
+
+  // Mode-specific fare presentation
+  var fare=fr.f, base=fr.f, tip=0, refFare=0, offeredFare=0, discPct=0, discType='none';
+  if(G.mode==='tip'){
+    var tp=C.tipRange[0]+Math.random()*(C.tipRange[1]-C.tipRange[0]);
+    tip=Math.round(fare*tp);
+    base=fare-tip;
+  } else if(G.mode==='negotiated'){
+    var isFraming=Math.random()<C.neg.framingRatio;
+    if(isFraming){
+      // Pure framing: player gets full fare, ref is inflated
+      var inflPct=0.15+Math.random()*0.15; // 15-30% inflation
+      refFare=Math.round(fare*(1+inflPct));
+      offeredFare=fare;
+      discPct=Math.round(inflPct/(1+inflPct)*100)/100;
+      discType='framing';
+    } else {
+      // Genuine discount: player gets less
+      var disc=pickDiscount();
+      refFare=fare;
+      offeredFare=Math.round(fare*(1-disc));
+      fare=offeredFare; // actual payout is the discounted amount
+      discPct=disc;
+      discType='genuine';
+    }
+    base=fare;
+  }
+
+  return{pLa:pH.lat,pLn:pH.lng,dLa:dH.lat,dLn:dH.lng,
+    km:km,pkKm:pk,pkM:pm,fare:fare,tier:fr.t,base:base,tip:tip,
+    refFare:refFare,offeredFare:offeredFare,discPct:discPct,discType:discType,
+    flatFare:fr.f,cost:tc,cong:cong,dD:dH.dm,oD:hAt(G.pos[0],G.pos[1]).dm};
+}
+
+/* ─── MAP DISPLAY ─── */
+function clr(){if(!mapReady)return;mkL.clearLayers();rtL.clearLayers();mD=mP=mX=null}
+function showD(){if(!mapReady)return;if(mD)mkL.removeLayer(mD);mD=L.marker(G.pos,{icon:iD,zIndexOffset:1000});mkL.addLayer(mD)}
+function showOM(o){
+  if(!mapReady)return;
+  if(mP)mkL.removeLayer(mP);if(mX)mkL.removeLayer(mX);rtL.clearLayers();
+  mP=L.marker([o.pLa,o.pLn],{icon:iP,zIndexOffset:900});
+  mX=L.marker([o.dLa,o.dLn],{icon:iX,zIndexOffset:900});
+  mkL.addLayer(mP);mkL.addLayer(mX);
+  map.fitBounds(L.latLngBounds([G.pos,[o.pLa,o.pLn],[o.dLa,o.dLn]]).pad(.25));
+  osrm(G.pos[0],G.pos[1],o.pLa,o.pLn,function(c){
+    rtL.addLayer(c?L.polyline(c,{color:'#5f6368',weight:3,opacity:.7,dashArray:'8,6'})
+      :L.polyline([G.pos,[o.pLa,o.pLn]],{color:'#5f6368',weight:2,opacity:.5,dashArray:'8,6'}));
+  });
+  osrm(o.pLa,o.pLn,o.dLa,o.dLn,function(c){
+    rtL.addLayer(c?L.polyline(c,{color:'#4285f4',weight:4,opacity:.8})
+      :L.polyline([[o.pLa,o.pLn],[o.dLa,o.dLn]],{color:'#4285f4',weight:3,opacity:.5,dashArray:'6,8'}));
+  });
+}
+function hideOM(){if(!mapReady)return;if(mP){mkL.removeLayer(mP);mP=null}if(mX){mkL.removeLayer(mX);mX=null}rtL.clearLayers()}
+
+/* ─── UI ─── */
+function uHUD(){
+  // Real countdown (primary)
+  var m=Math.floor(G.tl/60),s=Math.floor(G.tl%60);
+  document.getElementById('ht').textContent=m+':'+String(s).padStart(2,'0');
+  document.getElementById('hbar-time').classList.toggle('warn',G.tl<30);
+  // Simulated time remaining (parenthetical)
+  var simRemain=G.tl*(C.simHours*60/C.shift);
+  var sh=Math.floor(simRemain/60),sm=Math.floor(simRemain%60);
+  document.getElementById('htsim').textContent='('+sh+'h '+String(sm).padStart(2,'0')+'m) left';
+  document.getElementById('htr').textContent=G.trips;
+  document.getElementById('he').textContent='₹'+G.earn.toLocaleString();
+}
+
+function showC(o){
+  // Reference fare (negotiated mode only)
+  var rf=document.getElementById('ref-fare');
+  if(G.mode==='negotiated'&&o.refFare){
+    rf.innerHTML=C.neg.refLabel+': <s>₹'+o.refFare+'</s>';
+    rf.style.display='block';
+  } else {
+    rf.style.display='none';
+  }
+  // Main fare
+  var fe=document.getElementById('fare');
+  if(G.mode==='tip'){
+    fe.innerHTML='₹'+o.base+' <span class="ttag">+ ₹'+o.tip+' tip</span>';
+  } else if(G.mode==='negotiated'){
+    fe.textContent='₹'+(o.offeredFare||o.fare)+' offered';
+  } else {
+    fe.textContent='₹'+o.fare;
+  }
+  document.getElementById('mkm').textContent=o.km+' km';
+  var costMin=Math.round(o.cost*(C.simHours*60/C.shift));
+  document.getElementById('msc').textContent='~'+o.cost+'s ('+costMin+' min)';
+  document.getElementById('lp').textContent='Pickup · '+o.pkM+' min away';
+  var dl=o.dD==='hot'?'Busy area':o.dD==='warm'?'Moderate area':'Quiet area';
+  document.getElementById('ld').textContent='Drop-off · '+dl;
+  G.sp=0;uSl();
+  document.getElementById('offer').style.display='block';
+  G.ot=C.offerExpiry;uTm();
+}
+function hideC(){document.getElementById('offer').style.display='none'}
+function uTm(){document.getElementById('tlbl').textContent=Math.ceil(G.ot)+'s';
+  document.getElementById('tfill').style.width=(G.ot/C.offerExpiry*100)+'%'}
+function flash(t,c){var e=document.getElementById('flash');e.textContent=t;e.style.color=c||'#202124';
+  e.className='on';setTimeout(function(){e.className=''},900)}
+function showS(id){['start','tutorial','results'].forEach(function(s){
+  document.getElementById(s).style.display=s===id?'flex':'none'});
+  document.getElementById('hud').style.display=id===null?'block':'none'}
+
+/* ─── SLIDER ─── */
+var sw=document.getElementById('slw'),sb=document.getElementById('slb');
+function uSl(){var mx=sw.offsetWidth-sb.offsetWidth-8;sb.style.left=(4+G.sp*mx)+'px';
+  document.getElementById('slt').style.width=(G.sp*100)+'%';
+  if(G.sp>.75){sb.style.background='#146e2e';sb.textContent='✓'}
+  else{sb.style.background='#188038';sb.textContent='→'}}
+function sS(cx){if(G.ph!=='playing'||!G.ofr)return;G.dr=true;G._x=cx;G._p=G.sp}
+function sM(cx){if(!G.dr)return;var mx=sw.offsetWidth-sb.offsetWidth-8;
+  G.sp=Math.max(0,Math.min(1,G._p+(cx-G._x)/mx));uSl()}
+function sE(){if(!G.dr)return;G.dr=false;if(G.sp>.75)accept();else{G.sp=0;uSl()}}
+sw.addEventListener('mousedown',function(e){e.preventDefault();sS(e.clientX)});
+document.addEventListener('mousemove',function(e){sM(e.clientX)});
+document.addEventListener('mouseup',sE);
+sw.addEventListener('touchstart',function(e){e.preventDefault();sS(e.touches[0].clientX)},{passive:false});
+document.addEventListener('touchmove',function(e){if(G.dr)sM(e.touches[0].clientX)},{passive:false});
+document.addEventListener('touchend',sE);
+
+/* ─── CITY ─── */
+function getCenter(){
+  var v=document.getElementById('csel').value;
+  G.city=document.getElementById('csel').options[document.getElementById('csel').selectedIndex].text;
+  return C.cities[v]||C.cities.bengaluru;
+}
+
+/* ─── GAME LOGIC ─── */
+function startG(mode){
+  SFX.init();
+  var ctr=getCenter();
+  G.mode=mode;G.ph='playing';G.tl=C.shift;G.earn=0;G.trips=0;G.seen=0;G.td=0;G.log=[];
+  G.rs=Date.now();
+  // Simulated time
+  G.simStart=C.simStartRange[0]+Math.random()*(C.simStartRange[1]-C.simStartRange[0]);
+  G.simTime=G.simStart;
+  lastHexRefresh=performance.now();
+  bHex(ctr);
+  var hot=hxs.filter(function(h){return h.dm==='hot'});if(!hot.length)hot=hxs;
+  var sh=hot[Math.floor(Math.random()*hot.length)];
+  G.pos=[sh.lat,sh.lng];
+  showS(null);document.getElementById('hud').style.display='block';
+  clr();showD();if(mapReady)map.setView(G.pos,C.zoom);uHUD();
+  G.wt=2;G.ph='waiting';document.getElementById('wmsg').style.display='block';
+}
+
+function getWaitTime(){
+  var h=hAt(G.pos[0],G.pos[1]);
+  if(!h)return C.gapByDemand.warm;
+  return C.gapByDemand[h.dm]||C.gapByDemand.warm;
+}
+
+function present(){
+  document.getElementById('wmsg').style.display='none';
+  var o=mkOffer();if(!o){endG();return}
+  var tries=0;while(o.cost>G.tl&&tries<10){o=mkOffer();tries++}
+  if(o.cost>G.tl){endG();return}
+  G.ofr=o;G.seen++;G.ph='playing';G.ot=C.offerExpiry;
+  SFX.offer();
+  showOM(o);showC(o);
+}
+
+function accept(){
+  if(!G.ofr||G.ph!=='playing')return;var o=G.ofr;logD(o,true);
+  SFX.accept();
+  G.earn+=o.fare;G.tl-=o.cost;G.trips++;G.td+=o.km;
+  // Advance simulated clock by trip duration (trip cost in shift-seconds → simulated hours)
+  G.simTime+=o.cost*(C.simHours*60/C.shift)/60;
+  G.pos=[o.dLa,o.dLn];
+  var tripMin=Math.round(o.cost*(C.simHours*60/C.shift));
+  flash('+₹'+o.fare+' · −'+o.cost+'s ('+tripMin+' min)','#188038');
+  hideC();hideOM();showD();uHUD();
+  if(G.tl<=0){G.tl=0;uHUD();endG();return}
+  startW();
+}
+
+function expire(){if(!G.ofr)return;SFX.skip();logD(G.ofr,false);G.ofr=null;hideC();hideOM();startW()}
+function startW(){G.ph='waiting';G.wt=getWaitTime();G.ofr=null;document.getElementById('wmsg').style.display='block'}
+
+function logD(o,ac){
+  G.log.push({
+    session_id:G.sid, mode:G.mode, mode_position:G.gi+1, city:G.city,
+    offer_number:G.seen, accepted:ac,
+    response_time_ms:Math.round((C.offerExpiry-G.ot)*1000),
+    slider_max:Math.round(G.sp*100)/100,
+    fare_total:o.fare, fare_base:o.base, tip_amount:o.tip,
+    ref_fare:o.refFare, offered_fare:o.offeredFare,
+    discount_pct:o.discPct, discount_type:o.discType,
+    flat_fare_equiv:o.flatFare,
+    trip_km:o.km, pickup_km:o.pkKm, pickup_min:o.pkM,
+    time_cost_sec:o.cost, fare_tier:o.tier,
+    dropoff_demand:o.dD, origin_demand:o.oD,
+    sim_time:Math.floor(G.simTime)+':'+String(Math.round((G.simTime%1)*60)).padStart(2,'0'),
+    congestion_mult:o.cong,
+    time_remaining_sec:Math.round(G.tl),
+    earnings_so_far:G.earn, trips_so_far:G.trips
+  });
+}
+
+function endG(){
+  G.ph='results';G.re=Date.now();hideC();hideOM();
+  document.getElementById('wmsg').style.display='none';
+  var rt=(G.re-G.rs)/1000,mn=Math.floor(rt/60),sc=Math.floor(rt%60);
+  // Simulated shift duration
+  var simElapsed=G.simTime-G.simStart;
+  var simH=Math.floor(simElapsed),simM=Math.round((simElapsed-simH)*60);
+  var modeLabels={flat:'Flat fare',tip:'Fare + tip',negotiated:'Negotiated fare'};
+  var res={mode:G.mode,city:G.city,earn:G.earn,trips:G.trips,seen:G.seen,
+    rate:G.seen?Math.round(G.trips/G.seen*100):0,
+    sec:rt,
+    rph:simElapsed>0?Math.round(G.earn/simElapsed):0, // ₹ per simulated hour
+    rpm:rt>0?Math.round(G.earn/(rt/60)):0,
+    af:G.trips?Math.round(G.earn/G.trips):0,
+    td:Math.round(G.td*10)/10,
+    simH:simH,simM:simM,
+    log:G.log.slice()};
+  G.all.push(res);
+  try{var s=JSON.parse(localStorage.getItem('citydriver_v2')||'[]');s.push(res);
+    localStorage.setItem('citydriver_v2',JSON.stringify(s))}catch(e){}
+  document.getElementById('re').textContent='₹'+res.earn.toLocaleString();
+  document.getElementById('rt').textContent=res.trips;
+  document.getElementById('rs').textContent=res.seen;
+  document.getElementById('rr').textContent=res.rate+'%';
+  // Shift time: simulated (primary) with real time below
+  document.getElementById('rsim').textContent=simH+'h '+simM+'m';
+  document.getElementById('rreal').textContent='Played in '+mn+':'+String(sc).padStart(2,'0');
+  // ₹/hour based on simulated time (what a driver would earn per hour)
+  document.getElementById('rrph').textContent='₹'+res.rph.toLocaleString();
+  document.getElementById('rrpm2').textContent='₹'+res.rpm+'/min real time';
+  document.getElementById('raf').textContent=res.af?'₹'+res.af:'—';
+  document.getElementById('rtd').textContent=res.td?res.td+' km':'—';
+  document.getElementById('rlbl').textContent=modeLabels[G.mode]||G.mode;
+  // Show next button if more rounds, share button on last round
+  var bnxt=document.getElementById('bnxt');
+  if(G.gi<G.ord.length-1){bnxt.style.display='block';bnxt.textContent='Next round →';document.getElementById('shareBtn').style.display='none'}
+  else{bnxt.style.display='none';document.getElementById('shareBtn').style.display='block'}
+  showS('results');
+}
+
+/* ─── GAME LOOP ─── */
+var lt=0,lastHexRefresh=0;
+function tick(ts){
+  requestAnimationFrame(tick);
+  var dt=Math.min((ts-lt)/1000,.1);lt=ts;
+  if(G.ph==='playing'&&G.ofr){
+    G.ot-=dt;uTm();
+    if(G.ot<=0){expire();return}
+    G.tl-=dt;
+    // Advance simulated time (~2 simulated minutes per real second)
+    G.simTime+=dt*(C.simHours*60/C.shift)/60;
+    // Refresh hex demand every 15s so heat map shifts visibly
+    if(ts-lastHexRefresh>15000){lastHexRefresh=ts;bHex(getCenter())}
+    if(G.tl<=0){G.tl=0;uHUD();endG();return}
+    uHUD();
+  }
+  if(G.ph==='waiting'){
+    G.wt-=dt;G.tl-=dt;
+    G.simTime+=dt*(C.simHours*60/C.shift)/60;
+    if(ts-lastHexRefresh>15000){lastHexRefresh=ts;bHex(getCenter())}
+    document.getElementById('wn').textContent=Math.ceil(G.wt);
+    if(G.tl<=0){G.tl=0;uHUD();endG();return}
+    uHUD();
+    if(G.wt<=0){document.getElementById('wmsg').style.display='none';present()}
+  }
+}
+
+/* ─── MODE TOGGLE ─── */
+var modeDescs={flat:'Standard fare offers',tip:'Riders offer tips',negotiated:'Riders negotiate the fare'};
+var selectedMode='flat';
+var togOpts=document.querySelectorAll('.topt');
+var togPill=document.getElementById('toggle-pill');
+var togDesc=document.getElementById('toggle-desc');
+var modeOrder=['negotiated','flat','tip']; // matches DOM order
+
+function setToggle(mode){
+  selectedMode=mode;
+  togOpts.forEach(function(el,i){
+    var m=el.getAttribute('data-mode');
+    el.classList.toggle('active',m===mode);
+    if(m===mode){togPill.style.left=(i*33.33+0.5)+'%'}
+  });
+  togDesc.textContent=modeDescs[mode]||'';
+  // Show mode-specific tutorial card
+  var tutMode=document.getElementById('tut-mode');
+  if(mode==='flat'){
+    tutMode.innerHTML='<h4 style="color:#4285f4">📋 Flat fare</h4><p>Fares are set by the app. Accept or wait for the next offer.</p>';
+    tutMode.style.display='block';
+  } else if(mode==='tip'){
+    tutMode.innerHTML='<h4 style="color:#188038">🎁 Fare + tip</h4><p>Fares include a visible tip from the rider. Accept or wait for the next offer.</p>';
+    tutMode.style.display='block';
+  } else if(mode==='negotiated'){
+    tutMode.innerHTML='<h4 style="color:#c5221f">💬 Negotiated fare</h4><p>Riders negotiate the fare. You see what the app calculates and what the rider offers. Accept or wait for the next one.</p>';
+    tutMode.style.display='block';
+  } else {
+    tutMode.style.display='none';
+  }
+}
+togOpts.forEach(function(el){
+  el.addEventListener('click',function(){setToggle(this.getAttribute('data-mode'))})
+});
+setToggle('flat');
+
+/* ─── BUTTONS ─── */
+document.getElementById('bstart').addEventListener('click',function(){
+  if(forceModes==='all'){
+    // Experiment: play all 3 in random order
+    var arr=['flat','tip','negotiated'];
+    for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t}
+    G.ord=arr;
+  } else {
+    G.ord=[selectedMode];
+  }
+  G.gi=0;
+  showS('tutorial');
+});
+document.getElementById('bgo').addEventListener('click',function(){startG(G.ord[G.gi])});
+document.getElementById('bnxt').addEventListener('click',function(){
+  G.gi++;
+  if(G.gi<G.ord.length){
+    // Update mode for next round's tutorial
+    setToggle(G.ord[G.gi]);
+    showS('tutorial');
+  }
+});
+document.getElementById('bagn').addEventListener('click',function(){G.all=[];G.gi=0;showS('start')});
+
+/* ─── SHARE ─── */
+document.getElementById('shareBtn').addEventListener('click',function(){
+  var btn=document.getElementById('shareBtn');
+  btn.textContent='Preparing...';btn.disabled=true;
+  var sh=document.getElementById('share-head');
+  var sf=document.getElementById('share-foot');
+  var shareURL=location.href.split('?')[0];
+  document.getElementById('share-url').textContent=shareURL;
+  sh.style.display='block';sf.style.display='block';
+  document.getElementById('bagn').style.display='none';
+  btn.style.display='none';
+  var rb=document.querySelector('.rb');
+  if(typeof html2canvas==='undefined'){
+    // Fallback if html2canvas didn't load
+    sh.style.display='none';sf.style.display='none';
+    document.getElementById('bagn').style.display='block';btn.style.display='block';
+    btn.textContent='Share your shift';btn.disabled=false;
+    var txt='I earned ₹'+G.earn.toLocaleString()+' in '+G.trips+' trips on City Driver! Can you beat that?\n'+shareURL;
+    if(navigator.share){navigator.share({title:'City Driver',text:txt}).catch(function(){})}
+    else{try{navigator.clipboard.writeText(txt)}catch(e){}btn.textContent='Copied!';setTimeout(function(){btn.textContent='Share your shift'},2000)}
+    return;
+  }
+  html2canvas(rb,{backgroundColor:'#ffffff',scale:2,useCORS:true}).then(function(cv){
+    sh.style.display='none';sf.style.display='none';
+    document.getElementById('bagn').style.display='block';btn.style.display='block';
+    btn.textContent='Share your shift';btn.disabled=false;
+    var txt='I earned ₹'+G.earn.toLocaleString()+' in '+G.trips+' trips on City Driver! Can you beat that?\n'+shareURL;
+    cv.toBlob(function(blob){
+      var file=new File([blob],'city-driver-shift.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({title:'City Driver',text:txt,files:[file]}).catch(function(){})
+      } else {
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='city-driver-shift.png';a.click();
+        try{navigator.clipboard.writeText(txt)}catch(e){}
+        btn.textContent='Image saved!';setTimeout(function(){btn.textContent='Share your shift'},2000)
+      }
+    },'image/png');
+  }).catch(function(){
+    sh.style.display='none';sf.style.display='none';
+    document.getElementById('bagn').style.display='block';btn.style.display='block';
+    btn.textContent='Share your shift';btn.disabled=false;
+  });
+});
+
+/* ─── INIT ─── */
+if(mapReady)bHex(C.cities.bengaluru);
+requestAnimationFrame(tick);
+
+// If ?modes=all, hide the toggle
+if(forceModes==='all'){
+  document.getElementById('toggle-wrap').style.display='none';
+}
+
+})();
+</script>
+</body>
+</html>

@@ -18,13 +18,13 @@ The instrument was designed to generate evidence relevant to Article 21 of the I
 
 The offer card shows a single fare amount. This mode produces the baseline trip-choice dataset: which combinations of fare, distance, pickup cost, demand zone, and time pressure lead drivers to accept or reject.
 
-**Example:** ₹352
+**Example:** ₹266
 
 ### Fare + Tip (Gain Framing)
 
 The same total fare is split into a base amount and a visible tip from the rider. The tip proportion varies randomly between 15% and 45% of the total. The player receives the same money as in flat fare mode.
 
-**Example:** ₹257 + ₹95 tip
+**Example:** ₹194 + ₹72 tip
 
 ### Negotiated Fare (Loss Framing)
 
@@ -33,8 +33,8 @@ The offer card shows the platform's calculated fare crossed out, with a lower "o
 - **Pure framing (70% of offers).** The offered amount equals the flat fare amount. The reference fare is inflated 15–30% above it. The player gets the same money as flat fare but sees a loss.
 - **Genuine discount (30% of offers).** The offered amount is less than what flat fare would show. Discount levels range from 5% to 45%. These offers map the acceptance curve: at what discount do drivers start rejecting on principle rather than economic calculation?
 
-**Example (pure framing):** App fare: ~~₹440~~ → ₹352 offered
-**Example (genuine discount):** App fare: ~~₹352~~ → ₹264 offered
+**Example (pure framing):** App fare: ~~₹332~~ → ₹266 offered
+**Example (genuine discount):** App fare: ~~₹266~~ → ₹200 offered
 
 ## How to Play
 
@@ -102,15 +102,17 @@ All tunable parameters live in the `C` object at the top of the game script. The
 | `simStartRange` | [6, 22] | Random start hour (6 AM to 10 PM) |
 | `offerExpiry` | 15 | Seconds before an unanswered offer expires |
 
-### Fare Tiers
+### Fare Formula
 
-| Tier | Base fare (₹) | Base km | Per-km rate (₹) |
-|------|---------------|---------|------------------|
-| Low | 120 | 2 | 18 |
-| Standard | 160 | 2 | 24 |
-| High | 220 | 2 | 30 |
+Single fare tier calibrated between Karnataka regulated rates for Ola Mini (₹100 + ₹24/km) and Prime Sedan (₹115 + ₹28/km):
 
-Each tier is selected with equal probability. Minimum fare: ₹120.
+| Parameter | Value |
+|-----------|-------|
+| Base fare | ₹110 (first 4 km) |
+| Per-km rate | ₹26/km after 4 km |
+| Minimum fare | ₹110 |
+
+All offers at a given distance produce the same fare.
 
 ### Tip Mode Parameters
 
@@ -127,20 +129,30 @@ Each tier is selected with equal probability. Minimum fare: ₹120.
 | `neg.weights` | [1, 1, ...] | Relative probability weight per discount level |
 | `neg.refLabel` | "App fare" | Label shown on the reference fare |
 
-### Congestion Model
+### Speed and Congestion Model
 
-Speed varies by simulated time of day. The multiplier scales the base time cost of each trip.
+Average speed varies by total trip distance. Congestion multipliers vary by simulated time of day. Both are calibrated against TomTom Traffic Index 2025 data for Indian cities.
+
+**Speed by distance:**
+
+| Total road km | Speed | Rationale |
+|--------------|-------|-----------|
+| ≤ 8 km | 20 km/h | Surface roads |
+| 8–18 km | 24 km/h | Surface + arterials |
+| > 18 km | 28 km/h | Arterials + flyovers |
+
+**Congestion by time of day:**
 
 | Simulated Hour | Multiplier | Period |
 |----------------|------------|--------|
-| 0:00 | 0.6× | Night |
-| 6:00 | 0.7× | Early morning |
-| 7:30 | 1.5× | Morning rush |
-| 10:00 | 0.9× | Midday |
-| 16:00 | 1.0× | Pre-evening |
-| 17:00 | 1.8× | Evening rush |
-| 20:00 | 0.8× | Late evening |
-| 22:00 | 0.6× | Night |
+| 0:00 | 0.7× | Night |
+| 6:00 | 0.8× | Early morning |
+| 7:30 | 1.3× | Morning rush |
+| 10:00 | 1.0× | Midday |
+| 16:00 | 1.1× | Pre-evening |
+| 17:00 | 1.5× | Evening rush |
+| 20:00 | 0.9× | Late evening |
+| 22:00 | 0.7× | Night |
 
 ### Experiment Mode
 

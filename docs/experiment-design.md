@@ -10,11 +10,11 @@ Three browser-based game modes study how Indian ride-hailing drivers choose trip
 
 | Mode | Offer card shows | Psychological frame |
 |------|-----------------|---------------------|
-| **Flat Fare** | ₹352 | Neutral baseline |
-| **Fare + Tip** | ₹257 + ₹95 tip | Gain — "I'm getting extra" |
-| **Negotiated Fare** | App fare: ~~₹440~~ → ₹352 offered (pure framing) | Loss — "I'm losing what I deserve" |
+| **Flat Fare** | ₹266 | Neutral baseline |
+| **Fare + Tip** | ₹194 + ₹72 tip | Gain — "I'm getting extra" |
+| **Negotiated Fare** | App fare: ~~₹332~~ → ₹266 offered (pure framing) | Loss — "I'm losing what I deserve" |
 
-The overview table shows a pure-framing example for Negotiated Fare, where the offered amount (₹352) equals the flat fare. The [Mode 3 section](#mode-3-negotiated-fare-loss-framing--acceptance-threshold-experiment) also illustrates the genuine-discount variant (e.g., App fare: ~~₹352~~ → ₹264 offered), where the driver receives less. In Flat Fare and Fare + Tip modes, the total fare is identical (₹352 = ₹257 + ₹95). In Negotiated Fare mode, approximately 70% of offers are pure-framing and approximately 30% are genuine discounts.
+The overview table shows a pure-framing example for Negotiated Fare, where the offered amount (₹266) equals the flat fare. The [Mode 3 section](#mode-3-negotiated-fare-loss-framing--acceptance-threshold-experiment) also illustrates the genuine-discount variant (e.g., App fare: ~~₹266~~ → ₹200 offered), where the driver receives less. In Flat Fare and Fare + Tip modes, the total fare is identical (₹266 = ₹194 + ₹72). In Negotiated Fare mode, approximately 70% of offers are pure-framing and approximately 30% are genuine discounts.
 
 Each mode is a driving shift with a **five-minute game clock**. Accepting trips consumes game-clock time proportional to trip length and congestion; a typical shift ends in two to three minutes of real time because trip costs consume the budget faster than real time passes. The player sees a city map with a hexagonal demand heat map, receives trip offers every few seconds, and slides to accept. The goal: earn as much as possible before the shift ends.
 
@@ -86,7 +86,7 @@ IF ACCEPTED:
   → Game clock -= time cost (congestion-adjusted)
   → Simulated clock advances by equivalent simulated minutes
   → Position moves to drop-off
-  → Flash: "+₹352 · −25s (50 min)"
+  → Flash: "+₹266 · −22s (45 min)"
   → Next offer after wait interval
   ↓
 IF EXPIRED:
@@ -100,13 +100,13 @@ RESULTS SCREEN → total earnings, trips, acceptance rate, ₹/hour, total dista
 
 ### Offer Card by Mode
 
-**Flat Fare** (example: Standard tier, 10 km trip, 4 km pickup, evening rush 1.8×):
+**Flat Fare** (example: 10 km trip, 2 km pickup, evening rush 1.5×):
 ```
   Pickup · 4 min away
   Drop-off · Busy area
 
-  ₹352
-  📏 10 km · ⏱ ~25s (50 min)
+  ₹266
+  📏 10 km · ⏱ ~22s (45 min)
 
   [====== Slide to accept ======]
 ```
@@ -116,8 +116,8 @@ RESULTS SCREEN → total earnings, trips, acceptance rate, ₹/hour, total dista
   Pickup · 4 min away
   Drop-off · Busy area
 
-  ₹257 + ₹95 tip
-  📏 10 km · ⏱ ~25s (50 min)
+  ₹194 + ₹72 tip
+  📏 10 km · ⏱ ~22s (45 min)
 
   [====== Slide to accept ======]
 ```
@@ -127,17 +127,17 @@ RESULTS SCREEN → total earnings, trips, acceptance rate, ₹/hour, total dista
   Pickup · 4 min away
   Drop-off · Busy area
 
-  App fare: ₹352  →  ₹264 offered
-  📏 10 km · ⏱ ~25s (50 min)
+  App fare: ₹266  →  ₹200 offered
+  📏 10 km · ⏱ ~22s (45 min)
 
   [====== Slide to accept ======]
 ```
 
 ### Time Cost Display
 
-The offer card shows time cost in two units: game-clock seconds and simulated minutes (e.g., "⏱ ~25s (50 min)"). The game-clock seconds are what the player manages — they deplete the shift timer directly. The simulated minutes provide realistic context — a 10 km trip in evening rush traffic does take roughly 50 minutes in Bengaluru.
+The offer card shows time cost in two units: game-clock seconds and simulated minutes (e.g., "⏱ ~22s (45 min)"). The game-clock seconds are what the player manages — they deplete the shift timer directly. The simulated minutes provide realistic context — a 10 km trip in evening rush traffic takes roughly 45 minutes in Indian metro traffic (TomTom Traffic Index 2025).
 
-The time cost is computed from trip distance plus pickup distance, adjusted by the congestion multiplier at the current simulated time of day. The player sees both the cost and its realistic interpretation but not the underlying multiplier; they learn through experience that some trips cost more shift time than others.
+The time cost is computed from trip distance plus pickup distance, divided by the distance-dependent average speed, and multiplied by the congestion factor at the current simulated time of day. The player sees both the cost and its realistic interpretation but not the underlying speed or multiplier; they learn through experience that some trips cost more shift time than others.
 
 ---
 
@@ -155,27 +155,38 @@ The game compresses a 10-hour driving shift into a five-minute game-clock budget
 
 ### Congestion Model (Generic Indian Metro)
 
-The congestion multiplier scales the base time cost of trips by simulated time of day:
+The congestion multiplier scales trip duration by simulated time of day. Multipliers are calibrated against TomTom Traffic Index 2025 data for Indian cities (Bengaluru 16.6 km/h average, Delhi 20.8–25.5 km/h, Mumbai 17.6 km/h, Chennai ~16 km/h):
 
 | Simulated Time | Period | Multiplier |
 |----------------|--------|------------|
-| 0:00–6:00 | Night | 0.6× |
-| 6:00–7:30 | Early morning | 0.7× |
-| 7:30–10:00 | Morning rush | 1.5× |
-| 10:00–16:00 | Midday | 0.9× |
-| 16:00–17:00 | Pre-evening | 1.0× |
-| 17:00–20:00 | Evening rush | 1.8× |
-| 20:00–22:00 | Late evening | 0.8× |
-| 22:00–0:00 | Night | 0.6× |
+| 0:00–6:00 | Night | 0.7× |
+| 6:00–7:30 | Early morning | 0.8× |
+| 7:30–10:00 | Morning rush | 1.3× |
+| 10:00–16:00 | Midday | 1.0× |
+| 16:00–17:00 | Pre-evening | 1.1× |
+| 17:00–20:00 | Evening rush | 1.5× |
+| 20:00–22:00 | Late evening | 0.9× |
+| 22:00–0:00 | Night | 0.7× |
+
+### Speed Model (Generic Indian Metro)
+
+Average driving speed varies by total trip distance (trip + pickup), reflecting the mix of surface roads, arterials, and flyovers:
+
+| Total road distance | Average speed | Rationale |
+|--------------------|---------------|-----------|
+| ≤ 8 km | 20 km/h | Surface roads, signals, intersections |
+| 8–18 km | 24 km/h | Mix of surface roads and arterials |
+| > 18 km | 28 km/h | Arterials, flyovers, ring roads |
 
 Time cost formula:
 ```
-base_cost = (trip_km + pickup_km) × cpk
-congestion_multiplier = lookup(simulated_time_of_day)
-actual_cost = round(base_cost × congestion_multiplier)
+total_km = trip_km + pickup_km
+base_speed = speed_lookup(total_km)
+simulated_minutes = round(total_km / base_speed × 60 × congestion_multiplier)
+game_clock_seconds = round(simulated_minutes / 2)
 ```
 
-Where `cpk` (cost per km) = 1 game-clock second per km. Example: a 10 km trip with 4 km pickup (14 km total) costs round(14 × 1 × 0.6) = **8 game-clock seconds at night** (16 simulated minutes) but round(14 × 1 × 1.8) = **25 game-clock seconds in evening rush** (50 simulated minutes).
+Example: a 10 km trip with 2 km pickup (12 km total, speed tier: 24 km/h) at evening rush (1.5×): simulated_minutes = round(12/24 × 60 × 1.5) = **45 simulated minutes**, game_clock_seconds = round(45/2) = **22 game-clock seconds**. At night (0.7×): simulated_minutes = round(12/24 × 60 × 0.7) = **21 simulated minutes**, game_clock_seconds = **10 seconds**.
 
 ### Dynamic Demand Zones
 
@@ -210,43 +221,46 @@ Positioning in busy areas produces faster offers, making demand-zone awareness a
 
 The offer card displays a single fare amount:
 ```
-₹352
-📏 10 km · ⏱ ~25s (50 min)
+₹266
+📏 10 km · ⏱ ~22s (45 min)
 ```
 
 This mode generates the trip-choice dataset. Every accept/reject decision is a data point with the offer's fare, distance, pickup distance, demand zone, congestion-adjusted time cost, remaining shift time, and accumulated earnings as covariates.
 
 Fare formula:
 ```
-fare = max(₹120, base_fare + max(0, distance_km - base_km) × per_km_rate)
+fare = max(₹110, ₹110 + max(0, distance_km - 4) × ₹26)
 ```
 
-Fare tiers (Bengaluru-calibrated for cab rides):
+The single fare formula is calibrated between Karnataka Transport Department's regulated rates for vehicles under ₹10 lakh (₹100 base, ₹24/km) and ₹10–15 lakh vehicles (₹115 base, ₹28/km). All offers at a given distance produce the same fare, eliminating random fare variation as a confound.
 
-| Tier | Base fare | Base km | Per-km rate | 2 km | 5 km | 10 km | 20 km |
-|------|-----------|---------|-------------|------|------|-------|-------|
-| Low | ₹120 | 2 km | ₹18/km | ₹120 | ₹174 | ₹264 | ₹444 |
-| Standard | ₹160 | 2 km | ₹24/km | ₹160 | ₹232 | ₹352 | ₹592 |
-| High | ₹220 | 2 km | ₹30/km | ₹220 | ₹310 | ₹460 | ₹760 |
+| Distance | Fare | Effective ₹/km |
+|----------|------|---------------|
+| 2 km | ₹110 | ₹55/km |
+| 5 km | ₹136 | ₹27/km |
+| 10 km | ₹266 | ₹27/km |
+| 15 km | ₹396 | ₹26/km |
+| 20 km | ₹526 | ₹26/km |
+| 26 km | ₹682 | ₹26/km |
 
-Each tier is selected with equal probability (⅓ each). Minimum fare: ₹120. The fare range extends from ₹120 (minimum fare) to approximately ₹940 (High tier at 26 km, the longest trip distance), capturing driver response to above-average fares without requiring a separate surge mode.
+Minimum fare: ₹110. The fare range extends from ₹110 (minimum) to approximately ₹682 (26 km, the longest trip distance).
 
 ### Mode 2: Fare + Tip (Gain Framing Experiment)
 
 The same total fare is split into base and tip:
 ```
-₹257 + ₹95 tip
-📏 10 km · ⏱ ~25s (50 min)
+₹194 + ₹72 tip
+📏 10 km · ⏱ ~22s (45 min)
 ```
 
-The total is identical to flat fare mode (₹352 = ₹257 + ₹95). The tip proportion varies randomly across offers (15–45% of total). All other trip characteristics — distance, time cost, demand zone — are drawn from the same distributions.
+The total is identical to flat fare mode (₹266 = ₹194 + ₹72). The tip proportion varies randomly across offers (15–45% of total). All other trip characteristics — distance, time cost, demand zone — are drawn from the same distributions.
 
 ### Mode 3: Negotiated Fare (Loss Framing / Acceptance Threshold Experiment)
 
 The player sees the platform's calculated fare crossed out, with a lower "offered" amount:
 ```
-App fare: ₹352  →  ₹264 offered
-📏 10 km · ⏱ ~25s (50 min)
+App fare: ₹266  →  ₹200 offered
+📏 10 km · ⏱ ~22s (45 min)
 ```
 
 The player can accept or let it expire. There is no counter-offer mechanic; the player reveals their threshold through accept/reject decisions.
@@ -254,18 +268,18 @@ The player can accept or let it expire. There is no counter-offer mechanic; the 
 **Mixed discount types.** The negotiated mode generates two types of offers:
 
 1. **Pure framing offers (~70% of offers).** The offered amount equals the flat-fare amount. The reference fare is inflated 15–30% above it (hardcoded in the game version; a future config parameter would make this researcher-adjustable).
-   - Example: Flat fare would show ₹352. Negotiated shows "App fare: ₹440 → ₹352 offered."
-   - The driver gets the same money as flat fare but sees a "loss" of ₹88.
+   - Example: Flat fare would show ₹266. Negotiated shows "App fare: ₹332 → ₹266 offered."
+   - The driver gets the same money as flat fare but sees a "loss" of ₹66.
    - Isolates the framing effect: does seeing what you "lost" change behaviour when actual earnings are identical?
 
 2. **Genuine discount offers (~30% of offers).** The offered amount is less than what flat fare would show. The reference fare equals the flat fare amount.
-   - Example: Flat fare would show ₹352. Negotiated shows "App fare: ₹352 → ₹264 offered."
+   - Example: Flat fare would show ₹266. Negotiated shows "App fare: ₹266 → ₹200 offered."
    - Discount levels: 5%, 10%, 15%, 20%, 25%, 30%, 35%, 40%, 45% (9 discrete levels, configurable weights).
    - Maps the acceptance curve: at what discount does acceptance drop off? This inflection point is the "dignity floor" — the threshold below which drivers reject on principle rather than economic calculation.
 
 The player cannot distinguish between the two types. The data log records `ref_fare`, `offered_fare`, `flat_fare_equiv`, and `discount_type` for each offer. In Negotiated Fare mode, `discount_type` is either `framing` or `genuine`; in Flat Fare and Fare + Tip modes, it is `none`.
 
-**Same trip distributions across modes.** All three modes generate offers from the same probability distributions (distance tiers, fare tiers, demand zones). In the game version, trip generation uses `Math.random()` and trips are not reproducible across modes. **(Experiment version)** Trip sequences will be seeded by session ID to ensure reproducibility, while remaining re-randomised per mode to prevent memorisation.
+**Same trip distributions across modes.** All three modes generate offers from the same probability distributions (distance tiers, fare formula, demand zones). In the game version, trip generation uses `Math.random()` and trips are not reproducible across modes. **(Experiment version)** Trip sequences will be seeded by session ID to ensure reproducibility, while remaining re-randomised per mode to prevent memorisation.
 
 **Game vs experiment versions:**
 - **Game version:** Discount weights are uniform across the full 5–45% range. Monte Carlo optimisation may later concentrate offers around the inflection point to maximise gameplay tension.
@@ -294,29 +308,31 @@ In experiment mode (`?modes=all`), each player completes all three modes. The si
 
 ---
 
-## Fare Parameters (Bengaluru-Calibrated)
+## Fare Parameters (Indian Metro-Calibrated)
 
 | Parameter | Value | Source / Rationale |
 |-----------|-------|--------------------|
 | Shift duration | 300 game-clock seconds | Design choice — compresses ~10 simulated hours |
 | Simulated shift | 10 hours (random start 6 AM–10 PM) | 1 game-clock second = 2 simulated minutes |
-| Offer expiry | 15 seconds | Matches [Uber's current standard](https://www.uber.com/en-US/blog/driver-app/) |
-| Time cost per km | 1 game-clock second/km × congestion multiplier | Includes pickup distance (dead miles) |
-| Minimum fare | ₹120 | Bengaluru cab minimum |
+| Offer expiry | 15 seconds | Design choice within 10–20 second range reported across platforms |
+| Base fare | ₹110 for first 4 km | Between Karnataka regulated rates for under-₹10L (₹100) and ₹10–15L (₹115) vehicles |
+| Per-km rate | ₹26/km after 4 km | Between regulated ₹24/km and ₹28/km |
+| Minimum fare | ₹110 | Matches base fare |
+| Speed model | 20 / 24 / 28 km/h by trip distance | TomTom Traffic Index 2025 cross-city calibration |
+| Congestion range | 0.7×–1.5× | Evening rush 1.5× produces ~13 km/h (matches Bengaluru) |
 | Tip range | 15–45% of total fare | Varies per offer |
 | Negotiation discount range | 5–45% of reference fare | 9 discrete levels, configurable weights |
 | Framing ratio | 70% pure framing, 30% genuine discount | Configurable via `neg.framingRatio` |
-| Distance road adjustment | 1.4× haversine | Standard urban detour factor |
 
 ### Distance Tiers
 
 | Tier | Trip distance | Pickup distance |
 |------|--------------|-----------------|
-| Short | 2–5 km | 1–3 km |
-| Medium | 7–14 km | 3–5 km |
-| Long | 16–26 km | 5–8 km |
+| Short | 2–6 km | 1–2 km |
+| Medium | 6–15 km | 1–3 km |
+| Long | 15–26 km | 2–5 km |
 
-Fare tiers: see the table under [Mode 1: Flat Fare](#mode-1-flat-fare-baseline--trip-choice-experiment). Each tier is selected with equal probability (⅓ each).
+Distance tiers are continuous (no gaps). Each tier is selected with equal probability (⅓ each). The `picks` values are inputs to a scaling function in the code (`× 0.3`), not raw km — actual pickup target radii are approximately [0.3–0.6], [0.3–0.9], and [0.6–1.5] km, reflecting platform dispatch proximity. The displayed `pickup_km` in the data log is the haversine distance computed from the generated map positions.
 
 ---
 
@@ -485,24 +501,23 @@ var C = {
   offerExpiry: 15,               // seconds before an offer expires
   gapByDemand: {hot: 3, warm: 5, cold: 8},  // seconds between offers by zone
 
-  // Fares (Bengaluru cab rates)
-  fmin: 120,                     // minimum fare in ₹
-  tiers: {
-    lo: {b: 120, bk: 2, p: 18}, // base fare, base km, per-km rate
-    st: {b: 160, bk: 2, p: 24},
-    hi: {b: 220, bk: 2, p: 30}
-  },
+  // Fare (single tier, between Ola Mini and Prime Sedan)
+  fmin: 110,                     // minimum fare in ₹
+  fare: {b: 110, bk: 4, p: 26}, // ₹110 base (first 4 km), ₹26/km after
 
   // Distance
-  detour: 1.4,                   // haversine → road distance multiplier
-  dists: [[2,5], [7,14], [16,26]],   // trip distance tiers (km)
-  picks: [[1,3], [3,5], [5,8]],      // pickup distance tiers (km)
+  dists: [[2,6], [6,15], [15,26]],   // trip distance tiers (km, continuous)
+  picks: [[1,2], [1,3], [2,5]],      // pickup distance tiers (km, matched)
 
-  // Time cost
-  cpk: 1,                        // base game-clock seconds per km
-  congestion: [                   // multiplier by simulated hour
-    {h: 0, m: 0.6}, {h: 6, m: 0.7}, {h: 7.5, m: 1.5}, {h: 10, m: 0.9},
-    {h: 16, m: 1.0}, {h: 17, m: 1.8}, {h: 20, m: 0.8}, {h: 22, m: 0.6}
+  // Speed and congestion (TomTom Traffic Index 2025-calibrated)
+  speeds: [                      // average km/h by total road distance
+    {d: 8, s: 20},              // short: surface roads, 20 km/h
+    {d: 18, s: 24},             // medium: surface + arterials, 24 km/h
+    {d: 999, s: 28}             // long: arterials + flyovers, 28 km/h
+  ],
+  congestion: [                  // multiplier by simulated hour
+    {h: 0, m: 0.7}, {h: 6, m: 0.8}, {h: 7.5, m: 1.3}, {h: 10, m: 1.0},
+    {h: 16, m: 1.1}, {h: 17, m: 1.5}, {h: 20, m: 0.9}, {h: 22, m: 0.7}
   ],
 
   // Tip mode
