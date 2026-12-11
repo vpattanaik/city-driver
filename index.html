@@ -347,7 +347,7 @@ try{
   map=L.map('map',{center:C.cities.bengaluru,zoom:C.zoom,zoomControl:false,
     dragging:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,keyboard:false});
   L.control.zoom({position:'bottomright'}).addTo(map);
-  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=__CARTO_KEY__',{
+  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=__CARTO_KEY__',{
     maxZoom:19,subdomains:'abcd',
     attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>'
   }).addTo(map);
