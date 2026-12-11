@@ -216,7 +216,7 @@ margin-bottom:8px;text-align:left;font-size:13px;color:#3c4043;line-height:1.5}
 <div id="tutorial" class="scr" style="display:none">
 <h2 style="margin-bottom:10px">How to play</h2>
 <div style="max-width:360px;width:100%">
-<div class="tc"><h4>🗺️ The map</h4><p>Coloured hexagons show rider demand.<br><span style="color:#c5221f">●</span> Red = busy &nbsp;<span style="color:#f9ab00">●</span> Yellow = moderate &nbsp;<span style="color:#bdc1c6">●</span> Grey = quiet</p></div>
+<div class="tc"><h4>🗺️ The map</h4><p>Coloured hexagons show rider demand.<br><span style="color:#c5221f">●</span> Red = busy &nbsp;<span style="color:#0d904f">●</span> Green = moderate &nbsp;<span style="color:#bdc1c6">●</span> Grey = quiet</p></div>
 <div class="tc"><h4>📍 Trip offers</h4><p>Every few seconds a trip appears on the map.<br><b style="color:#4285f4">● You</b> → <b style="color:#188038">📍 Pickup</b> → <b style="color:#c5221f">📍 Drop-off</b><br>Routes follow real roads.<br>Slide the green slider right to accept.<br>Wait 15 seconds to skip.</p></div>
 <div class="tc"><h4 style="color:#e37400">⏱ The tradeoff</h4><p>Accepting earns money but <b>costs shift time</b> — longer trips cost more.<br>When your timer hits zero, the shift ends.<br><b style="color:#188038">Goal: maximise total earnings.</b></p></div>
 <div class="tc" id="tut-mode" style="display:none"></div>
@@ -347,7 +347,7 @@ try{
   map=L.map('map',{center:C.cities.bengaluru,zoom:C.zoom,zoomControl:false,
     dragging:true,scrollWheelZoom:true,doubleClickZoom:true,touchZoom:true,keyboard:false});
   L.control.zoom({position:'bottomright'}).addTo(map);
-  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=__CARTO_KEY__',{
+  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=__CARTO_KEY__',{
     maxZoom:19,subdomains:'abcd',
     attribution:'© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>'
   }).addTo(map);
@@ -385,9 +385,9 @@ function bHex(ctr){
       var tShift=Math.sin((G.simTime||8)/24*Math.PI*2+q*0.3+cs*0.1)*1.5;
       a+=tShift;
       var dm,fc,fo;
-      if(a<=2.5){dm='hot';fc='#c5221f';fo=.16}
-      else if(a<=5){dm='warm';fc='#f9ab00';fo=.14}
-      else{dm='cold';fc='#bdc1c6';fo=.10}
+      if(a<=2.5){dm='hot';fc='#c5221f';fo=.14}
+      else if(a<=5){dm='warm';fc='#0d904f';fo=.10}
+      else{dm='cold';fc='#bdc1c6';fo=.04}
       var vs=[];
       for(var i=0;i<6;i++){var ag=Math.PI/3*i+Math.PI/6;
         vs.push([lat+s*Math.sin(ag),lng+s*Math.cos(ag)/lc])}
