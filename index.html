@@ -57,7 +57,7 @@ border-radius:6px;padding:2px 8px;margin-left:4px;vertical-align:middle}
 #slw{position:relative;height:52px;background:#e8f0fe;border-radius:26px;overflow:hidden;touch-action:none;cursor:pointer}
 #slt{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,rgba(24,128,56,.08),rgba(24,128,56,.2));border-radius:26px;width:0%}
 #slb{position:absolute;top:4px;left:4px;width:44px;height:44px;background:#188038;border-radius:50%;
-display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 2px 6px rgba(24,128,56,.35);z-index:2}
+display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(24,128,56,.35);z-index:2;line-height:1}
 #slx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
 font-size:14px;font-weight:500;color:rgba(26,115,232,.45);letter-spacing:1px;pointer-events:none;z-index:1}
 #tbar{width:100%;height:3px;background:#f1f3f4;border-radius:2px;overflow:hidden;margin-top:6px}
@@ -133,6 +133,26 @@ margin:5px 0;text-align:left;max-width:380px;width:100%}
 #sound-toggle{background:none;border:none;font-size:16px;cursor:pointer;padding:0 0 0 6px;opacity:0.6;
 pointer-events:auto;-webkit-tap-highlight-color:transparent}
 #sound-toggle:hover{opacity:1}
+
+/* Breakdown page */
+#breakdown{display:none;margin-top:12px;text-align:center;max-width:420px;width:100%}
+#bd-toggle{font-size:13px;color:#1a73e8;cursor:pointer;border:none;background:none;font-family:inherit;
+font-weight:500;padding:4px 0;margin-bottom:12px}
+#bd-toggle:hover{text-decoration:underline}
+#bd-content{display:none}
+.bd-title{font-size:15px;font-weight:600;color:#202124;margin-bottom:10px}
+#earn-chart{width:100%;height:140px;border-radius:10px;background:#f8f9fa;margin-bottom:14px}
+.bd-phases{display:flex;gap:6px;margin-bottom:14px}
+.bd-phase{flex:1;background:#f8f9fa;border-radius:10px;padding:10px 6px;text-align:center}
+.bd-phase .ph-label{font-size:10px;color:#5f6368;text-transform:uppercase;letter-spacing:.5px}
+.bd-phase .ph-rate{font-size:20px;font-weight:700;color:#202124;margin-top:2px}
+.bd-phase .ph-sub{font-size:10px;color:#70757a;margin-top:1px}
+.bd-eff{background:#f8f9fa;border-radius:10px;padding:12px;margin-bottom:14px;text-align:center}
+.bd-eff .eff-val{font-size:24px;font-weight:700;color:#1a73e8}
+.bd-eff .eff-label{font-size:11px;color:#5f6368;margin-top:2px}
+.bd-insight{background:#fff;border:1px solid #e8eaed;border-radius:10px;padding:10px 14px;
+margin-bottom:8px;text-align:left;font-size:13px;color:#3c4043;line-height:1.5}
+.bd-insight .bi-icon{display:inline;margin-right:6px}
 </style>
 </head>
 <body>
@@ -155,7 +175,7 @@ pointer-events:auto;-webkit-tap-highlight-color:transparent}
 <div id="ref-fare"></div>
 <div id="fare">₹266</div>
 <div id="meta"><span>📏 <span id="mkm">10 km</span></span><span>⏱ <span id="msc">~22s</span></span></div>
-<div id="slw"><div id="slt"></div><div id="slb">→</div><div id="slx">Slide to accept</div></div>
+<div id="slw"><div id="slt"></div><div id="slb"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10h10M11 6l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div id="slx">Slide to accept</div></div>
 <div id="tbar"><div id="tfill"></div></div>
 <div id="tlbl">15s</div>
 </div></div>
@@ -222,6 +242,21 @@ pointer-events:auto;-webkit-tap-highlight-color:transparent}
 <button class="btn bo" id="bagn" style="width:100%;margin-top:6px">Play again</button>
 <button class="btn bo" id="shareBtn">Share your shift</button>
 <div id="share-foot"><div class="cta">Can you earn more?</div><div class="url" id="share-url"></div></div>
+<div id="breakdown">
+<button id="bd-toggle">Your shift breakdown ↓</button>
+<div id="bd-content">
+<div class="bd-title">Earnings over time</div>
+<canvas id="earn-chart"></canvas>
+<div class="bd-title">Acceptance by phase</div>
+<div class="bd-phases">
+<div class="bd-phase"><div class="ph-label">Early</div><div class="ph-rate" id="ph-early">—</div><div class="ph-sub" id="ph-early-sub"></div></div>
+<div class="bd-phase"><div class="ph-label">Mid</div><div class="ph-rate" id="ph-mid">—</div><div class="ph-sub" id="ph-mid-sub"></div></div>
+<div class="bd-phase"><div class="ph-label">Late</div><div class="ph-rate" id="ph-late">—</div><div class="ph-sub" id="ph-late-sub"></div></div>
+</div>
+<div class="bd-eff"><div class="eff-val" id="eff-val">—</div><div class="eff-label">₹ earned per game-second spent</div></div>
+<div id="bd-insights"></div>
+</div>
+</div>
 <div class="att">Developed by <a href="https://vpattanaik.github.io/" target="_blank" rel="noopener">Vishwajeet Pattanaik</a> · <a href="https://cistup.iisc.ac.in/" target="_blank" rel="noopener">CiSTUP, IISc</a></div>
 </div></div>
 
@@ -541,8 +576,8 @@ function showS(id){['start','tutorial','results'].forEach(function(s){
 var sw=document.getElementById('slw'),sb=document.getElementById('slb');
 function uSl(){var mx=sw.offsetWidth-sb.offsetWidth-8;sb.style.left=(4+G.sp*mx)+'px';
   document.getElementById('slt').style.width=(G.sp*100)+'%';
-  if(G.sp>.75){sb.style.background='#146e2e';sb.textContent='✓'}
-  else{sb.style.background='#188038';sb.textContent='→'}}
+  if(G.sp>.75){sb.style.background='#146e2e';sb.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20"><polyline points="4,10 8,14 16,6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+  else{sb.style.background='#188038';sb.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10h10M11 6l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}}
 function sS(cx){if(G.ph!=='playing'||!G.ofr)return;G.dr=true;G._x=cx;G._p=G.sp}
 function sM(cx){if(!G.dr)return;var mx=sw.offsetWidth-sb.offsetWidth-8;
   G.sp=Math.max(0,Math.min(1,G._p+(cx-G._x)/mx));uSl()}
@@ -670,7 +705,150 @@ function endG(){
   var bnxt=document.getElementById('bnxt');
   if(G.gi<G.ord.length-1){bnxt.style.display='block';bnxt.textContent='Next round →';document.getElementById('shareBtn').style.display='none'}
   else{bnxt.style.display='none';document.getElementById('shareBtn').style.display='block'}
+  // Breakdown
+  var bd=document.getElementById('breakdown');
+  bd.style.display='block';
+  document.getElementById('bd-content').style.display='none';
+  document.getElementById('bd-toggle').textContent='Your shift breakdown ↓';
+  renderBreakdown(res);
   showS('results');
+}
+
+/* ─── BREAKDOWN ─── */
+document.getElementById('bd-toggle').addEventListener('click',function(){
+  var c=document.getElementById('bd-content');
+  if(c.style.display==='none'){c.style.display='block';this.textContent='Hide breakdown ↑'}
+  else{c.style.display='none';this.textContent='Your shift breakdown ↓'}
+});
+
+function renderBreakdown(res){
+  var log=res.log;if(!log||!log.length)return;
+
+  // 1. Earnings timeline chart
+  var canvas=document.getElementById('earn-chart');
+  var dpr=window.devicePixelRatio||1;
+  canvas.width=canvas.offsetWidth*dpr;canvas.height=canvas.offsetHeight*dpr;
+  var ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  var W=canvas.offsetWidth,H=canvas.offsetHeight;
+  var pad={t:16,r:12,b:24,l:44};
+  var cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+
+  // Build data points: (time_remaining, cumulative_earnings)
+  var pts=[{x:C.shift,y:0}]; // start: full time, ₹0
+  var cum=0;
+  for(var i=0;i<log.length;i++){
+    if(log[i].accepted){cum+=log[i].fare_total;pts.push({x:log[i].time_remaining_sec,y:cum})}
+  }
+  pts.push({x:0,y:cum}); // end
+
+  var maxE=Math.max(cum,100);
+  function px(x){return pad.l+cw*(1-x/C.shift)}
+  function py(y){return pad.t+ch*(1-y/maxE)}
+
+  // Grid lines
+  ctx.strokeStyle='#e8eaed';ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){
+    var gy=pad.t+ch*g/4;
+    ctx.beginPath();ctx.moveTo(pad.l,gy);ctx.lineTo(W-pad.r,gy);ctx.stroke();
+  }
+
+  // Earnings line
+  ctx.strokeStyle='#188038';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();
+  for(var i=0;i<pts.length;i++){
+    var x=px(pts[i].x),y=py(pts[i].y);
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Fill under line
+  ctx.lineTo(px(0),py(0));ctx.lineTo(px(C.shift),py(0));ctx.closePath();
+  ctx.fillStyle='rgba(24,128,56,0.08)';ctx.fill();
+
+  // Dots on accepted trips
+  ctx.fillStyle='#188038';
+  for(var i=1;i<pts.length-1;i++){
+    ctx.beginPath();ctx.arc(px(pts[i].x),py(pts[i].y),3,0,Math.PI*2);ctx.fill();
+  }
+
+  // Axis labels
+  ctx.fillStyle='#70757a';ctx.font='10px -apple-system,sans-serif';ctx.textAlign='center';
+  ctx.fillText('5:00',pad.l,H-4);ctx.fillText('0:00',W-pad.r,H-4);
+  ctx.fillText('2:30',pad.l+cw/2,H-4);
+  ctx.textAlign='right';
+  ctx.fillText('₹0',pad.l-4,py(0)+3);
+  ctx.fillText('₹'+maxE,pad.l-4,py(maxE)+3);
+
+  // 2. Phase breakdown
+  var third=C.shift/3;
+  var phases=[
+    {id:'early',min:C.shift-third,max:C.shift},
+    {id:'mid',min:third,max:C.shift-third},
+    {id:'late',min:0,max:third}
+  ];
+  phases.forEach(function(ph){
+    var offers=log.filter(function(e){return e.time_remaining_sec>=ph.min&&e.time_remaining_sec<ph.max});
+    var accepted=offers.filter(function(e){return e.accepted});
+    var rate=offers.length?Math.round(accepted.length/offers.length*100):0;
+    document.getElementById('ph-'+ph.id).textContent=rate+'%';
+    document.getElementById('ph-'+ph.id+'-sub').textContent=accepted.length+'/'+offers.length+' offers';
+  });
+
+  // 3. Efficiency: ₹ per game-second
+  var totalCost=0;
+  log.forEach(function(e){if(e.accepted)totalCost+=e.time_cost_sec});
+  var eff=totalCost>0?(res.earn/totalCost).toFixed(1):'—';
+  document.getElementById('eff-val').textContent='₹'+eff;
+
+  // 4. Insights
+  var insights=[];
+  // Streak detection
+  var streak=0,maxStreak=0;
+  for(var i=0;i<log.length;i++){
+    if(log[i].accepted){streak++;if(streak>maxStreak)maxStreak=streak}else{streak=0}
+  }
+  if(maxStreak>=4)insights.push({icon:'🔥',text:'You accepted '+maxStreak+' trips in a row — your longest streak.'});
+
+  // Late-shift pressure
+  var lateOffers=log.filter(function(e){return e.time_remaining_sec<third});
+  var lateAcc=lateOffers.filter(function(e){return e.accepted});
+  var earlyOffers=log.filter(function(e){return e.time_remaining_sec>=C.shift-third});
+  var earlyAcc=earlyOffers.filter(function(e){return e.accepted});
+  var earlyRate=earlyOffers.length?earlyAcc.length/earlyOffers.length:0;
+  var lateRate=lateOffers.length?lateAcc.length/lateOffers.length:0;
+  if(lateOffers.length>=2&&earlyOffers.length>=2){
+    if(lateRate>earlyRate+0.2)insights.push({icon:'⏱',text:'Your acceptance rate rose from '+Math.round(earlyRate*100)+'% to '+Math.round(lateRate*100)+'% as time ran out — pressure changed your decisions.'});
+    else if(earlyRate>lateRate+0.2)insights.push({icon:'🎯',text:'You got pickier as the shift went on — acceptance dropped from '+Math.round(earlyRate*100)+'% to '+Math.round(lateRate*100)+'%.'});
+  }
+
+  // High-fare selectivity
+  var highFares=log.filter(function(e){return e.fare_total>=400});
+  var highAcc=highFares.filter(function(e){return e.accepted});
+  var lowFares=log.filter(function(e){return e.fare_total<200});
+  var lowAcc=lowFares.filter(function(e){return e.accepted});
+  if(highFares.length>=2&&lowFares.length>=2){
+    var hRate=highAcc.length/highFares.length,lRate=lowAcc.length/lowFares.length;
+    if(hRate>lRate+0.3)insights.push({icon:'💰',text:'You strongly preferred high-fare trips ('+Math.round(hRate*100)+'% accepted) over low-fare ones ('+Math.round(lRate*100)+'%).'});
+  }
+
+  // Rejection streak
+  var rejStreak=0,maxRej=0;
+  for(var i=0;i<log.length;i++){
+    if(!log[i].accepted){rejStreak++;if(rejStreak>maxRej)maxRej=rejStreak}else{rejStreak=0}
+  }
+  if(maxRej>=3)insights.push({icon:'✋',text:'You rejected '+maxRej+' offers in a row — waiting for something better.'});
+
+  // Perfect acceptance
+  if(res.rate===100&&res.seen>=5)insights.push({icon:'✅',text:'You accepted every offer. No hesitation.'});
+
+  var container=document.getElementById('bd-insights');
+  container.innerHTML='';
+  if(!insights.length)insights.push({icon:'📊',text:'Play more rounds to unlock detailed insights.'});
+  insights.forEach(function(ins){
+    var d=document.createElement('div');d.className='bd-insight';
+    d.innerHTML='<span class="bi-icon">'+ins.icon+'</span>'+ins.text;
+    container.appendChild(d);
+  });
 }
 
 /* ─── GAME LOOP ─── */
