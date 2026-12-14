@@ -143,7 +143,7 @@ font-weight:500;padding:4px 0;margin-bottom:12px}
 #bd-content{display:none}
 .bd-title{font-size:15px;font-weight:600;color:#202124;margin-bottom:10px}
 #earn-chart{width:100%;height:140px;border-radius:10px;background:#f8f9fa;margin-bottom:14px}
-#scatter-chart{width:100%;height:180px;border-radius:10px;background:#f8f9fa;margin-bottom:14px}
+#scatter-chart{width:100%;height:194px;border-radius:10px;background:#f8f9fa;margin-bottom:14px}
 .bd-eff{background:#f8f9fa;border-radius:10px;padding:12px;margin-bottom:14px;text-align:center}
 .bd-eff .eff-val{font-size:24px;font-weight:700;color:#1a73e8}
 .bd-eff .eff-label{font-size:11px;color:#5f6368;margin-top:2px}
@@ -874,7 +874,7 @@ function renderBreakdown(res){
   sc.width=sc.offsetWidth*dpr;sc.height=sc.offsetHeight*dpr;
   var sx=sc.getContext('2d');sx.scale(dpr,dpr);
   var SW=sc.offsetWidth,SH=sc.offsetHeight;
-  var sp={t:12,r:12,b:34,l:44};
+  var sp={t:12,r:12,b:46,l:44};
   var scw=SW-sp.l-sp.r,sch=SH-sp.t-sp.b;
 
   var maxFare=100,maxCost=4;
@@ -903,24 +903,24 @@ function renderBreakdown(res){
     else{sx.strokeStyle='#9aa0a6';sx.lineWidth=1.5;sx.stroke()}
   });
 
-  // Axis labels
+  // Axis labels — row 1
   sx.fillStyle='#70757a';sx.font='10px -apple-system,sans-serif';
   sx.textAlign='center';
-  sx.fillText('₹0',sp.l,SH-4);sx.fillText('₹'+maxFare,SW-sp.r,SH-4);
-  sx.fillText('Fare →',sp.l+scw/2,SH-4);
+  sx.fillText('₹0',sp.l,SH-22);sx.fillText('₹'+maxFare,SW-sp.r,SH-22);
+  sx.fillText('Fare →',sp.l+scw/2,SH-22);
   sx.textAlign='right';
   sx.fillText('0s',sp.l-4,spy(0)+3);sx.fillText(maxCost+'s',sp.l-4,spy(maxCost)+3);
   // Vertical label
   sx.save();sx.translate(10,sp.t+sch/2);sx.rotate(-Math.PI/2);
   sx.textAlign='center';sx.fillText('Time cost →',0,0);sx.restore();
 
-  // Legend — inline, below chart
+  // Legend — row 2, centered below axis labels
   var lx=sp.l+scw/2-50;
-  sx.fillStyle='#188038';sx.beginPath();sx.arc(lx,SH-2,3,0,Math.PI*2);sx.fill();
+  sx.fillStyle='#188038';sx.beginPath();sx.arc(lx,SH-6,3,0,Math.PI*2);sx.fill();
   sx.fillStyle='#70757a';sx.textAlign='left';sx.font='9px -apple-system,sans-serif';
-  sx.fillText('accepted',lx+6,SH);
-  sx.strokeStyle='#9aa0a6';sx.lineWidth=1.5;sx.beginPath();sx.arc(lx+60,SH-2,3,0,Math.PI*2);sx.stroke();
-  sx.fillStyle='#70757a';sx.fillText('rejected',lx+66,SH);
+  sx.fillText('accepted',lx+6,SH-3);
+  sx.strokeStyle='#9aa0a6';sx.lineWidth=1.5;sx.beginPath();sx.arc(lx+60,SH-6,3,0,Math.PI*2);sx.stroke();
+  sx.fillStyle='#70757a';sx.fillText('rejected',lx+66,SH-3);
 
   // 3. Efficiency
   var totalCost=0;
