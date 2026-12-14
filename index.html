@@ -292,7 +292,9 @@ var C={
     chennai:[13.0827,80.2707],hyderabad:[17.385,78.4867],pune:[18.5204,73.8567],
     kolkata:[22.5726,88.3639],jaipur:[26.9124,75.7873],ahmedabad:[23.0225,72.5714],
     kochi:[9.9312,76.2673],lucknow:[26.8467,80.9462],chandigarh:[30.7333,76.7794],
-    goa:[15.4909,73.8278],indore:[22.7196,75.8577],nagpur:[21.1458,79.0882]}
+    goa:[15.4909,73.8278],indore:[22.7196,75.8577],nagpur:[21.1458,79.0882]},
+  // Coastal cities: water boundary {dir:'e'|'w', lng:boundary}
+  coast:{chennai:{dir:'e',lng:80.29},mumbai:{dir:'w',lng:72.82},kochi:{dir:'w',lng:76.24},goa:{dir:'w',lng:73.77}}
 };
 
 /* ─── SOUND & HAPTICS ─── */
@@ -368,9 +370,14 @@ var iX=ic('<svg width="24" height="34" viewBox="0 0 24 34"><path d="M12 0C5.4 0 
 var mD=null,mP=null,mX=null;
 
 /* ─── HEX GRID ─── */
-var hxs=[];
+var hxs=[],activeCoast=null;
 // City seed: makes each city's demand pattern unique
 function citySeed(ctr){return(Math.abs(Math.sin(ctr[0]*127.1+ctr[1]*311.7))*43758.5453)%1*10}
+// Water check for coastal cities
+function isLand(lat,lng){
+  if(!activeCoast)return true;
+  return activeCoast.dir==='e'?lng<=activeCoast.lng:lng>=activeCoast.lng;
+}
 
 function bHex(ctr){
   if(!mapReady)return;
@@ -381,6 +388,7 @@ function bHex(ctr){
     for(var r=-C.hRings;r<=C.hRings;r++){
       if(Math.abs(-q-r)>C.hRings)continue;
       var lng=cx+s*sq*(q+r/2)/lc,lat=cy+s*1.5*r;
+      if(!isLand(lat,lng))continue; // skip water hexes
       var d=Math.max(Math.abs(q),Math.abs(r),Math.abs(-q-r));
       var n=Math.abs(Math.sin(q*5.7+r*8.3+cs))*2,a=d+n-.8;
       // Shift demand by simulated time
@@ -595,6 +603,7 @@ document.addEventListener('touchend',sE);
 function getCenter(){
   var v=document.getElementById('csel').value;
   G.city=document.getElementById('csel').options[document.getElementById('csel').selectedIndex].text;
+  activeCoast=C.coast[v]||null;
   return C.cities[v]||C.cities.bengaluru;
 }
 
